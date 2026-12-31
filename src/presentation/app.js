@@ -1,4 +1,5 @@
 import { RefundSimulator } from '../application/refund-simulator.js';
+import { formatTl } from '../domain/amounts.js';
 import { SCENARIOS } from '../domain/refund-model.js';
 import { renderGraph } from './graph-renderer.js';
 
@@ -23,9 +24,9 @@ app.innerHTML = `
   </section>
 
   <section class="metric-grid" aria-live="polite">
-    <article class="metric"><span>Capture</span><strong>1.000 TL</strong></article>
-    <article class="metric"><span>Rezervasyon</span><strong id="reserved">0 TL</strong></article>
-    <article class="metric"><span>İade edildi</span><strong id="refunded">0 TL</strong></article>
+    <article class="metric"><span>Capture</span><strong id="captured"></strong></article>
+    <article class="metric"><span>Rezervasyon</span><strong id="reserved"></strong></article>
+    <article class="metric"><span>İade edildi</span><strong id="refunded"></strong></article>
   </section>
 
   <section class="status-row" aria-live="polite">
@@ -60,7 +61,7 @@ app.innerHTML = `
 `;
 
 const elements = Object.fromEntries([
-  'scenario', 'reserved', 'refunded', 'status', 'attempt', 'reset', 'previous', 'next',
+  'scenario', 'captured', 'reserved', 'refunded', 'status', 'attempt', 'reset', 'previous', 'next',
   'counter', 'service', 'title', 'explanation', 'payload', 'result', 'graph'
 ].map(id => [id, document.querySelector(`#${id}`)]));
 
@@ -79,8 +80,9 @@ const resolvePayload = snapshot => {
 };
 
 const render = snapshot => {
-  elements.reserved.textContent = `${snapshot.reservedAmount} TL`;
-  elements.refunded.textContent = `${snapshot.refundedAmount} TL`;
+  elements.captured.textContent = formatTl(snapshot.capturedAmount);
+  elements.reserved.textContent = formatTl(snapshot.reservedAmount);
+  elements.refunded.textContent = formatTl(snapshot.refundedAmount);
   elements.status.textContent = `${snapshot.refundState} / ${snapshot.paymentState}`;
   elements.status.dataset.state = snapshot.refundState.toLowerCase();
   elements.attempt.textContent = `PSP attempt: ${snapshot.attempt}`;

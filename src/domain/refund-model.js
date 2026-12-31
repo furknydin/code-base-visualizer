@@ -1,15 +1,17 @@
+import { AMOUNTS, formatTl, refundedPaymentState } from './amounts.js';
+
 export const node = (id, label, subtitle, row, column, service, explanation, payload, result) => ({
   id, label, subtitle, row, column, service, explanation, payload, result
 });
 
-export const NODES = Object.freeze({
+export const createNodes = amounts => Object.freeze({
   start: node('start', 'Create refund', 'POST /refunds', 0, 1, 'Order Service → Refund API',
-    '400 TL kısmi iade isteği alınır. İstek, tekrar gönderimlere karşı kalıcı bir idempotency anahtarı taşır.',
-    { paymentId: 'pay_101', amountMinor: 40000, currency: 'TRY', idempotencyKey: 'order_101-ref_01' },
-    'İstek kabul edildi; capture tutarı 1.000 TL.'),
+    `${formatTl(amounts.refund)} ${amounts.isFullRefund ? 'tam' : 'kısmi'} iade isteği alınır. İstek, tekrar gönderimlere karşı kalıcı bir idempotency anahtarı taşır.`,
+    { paymentId: 'pay_101', amountMinor: amounts.refundMinor, currency: 'TRY', idempotencyKey: 'order_101-ref_01' },
+    `İstek kabul edildi; capture tutarı ${formatTl(amounts.payment)}.`),
   validate: node('validate', 'Validate amount', 'Reserve + outbox', 1, 1, 'Refund API → Payment DB',
     'Capture durumu, kalan iade edilebilir tutar ve idempotency anahtarı doğrulanır. Tutar atomik olarak rezerve edilir.',
-    { refundId: 'ref_501', status: 'PENDING', reservedMinor: 40000, outbox: 'RefundRequested' },
+    { refundId: 'ref_501', status: 'PENDING', reservedMinor: amounts.refundMinor, outbox: 'RefundRequested' },
     'Tek transaction: refund + reservation + outbox.'),
   claim: node('claim', 'Claim outbox', 'Load payment', 2, 1, 'Outbox Worker → Payment DB',
     'Worker yayınlanmamış outbox kaydını lease ile claim eder ve orijinal ödeme bilgilerini yükler.',
@@ -21,7 +23,7 @@ export const NODES = Object.freeze({
     'MockPspRefundAdapter seçildi.'),
   build: node('build', 'Build request', 'Stable key', 4, 1, 'PSP Adapter',
     'PSP request’i minor unit ile hazırlanır. Internal refund ID, provider çağrısında sabit anahtar olarak korunur.',
-    { merchantRefundId: 'ref_501', providerPaymentId: 'psp_pay_900', amountMinor: 40000, currency: 'TRY', idempotencyKey: 'ref_501' },
+    { merchantRefundId: 'ref_501', providerPaymentId: 'psp_pay_900', amountMinor: amounts.refundMinor, currency: 'TRY', idempotencyKey: 'ref_501' },
     'Retry gerekirse aynı refund ID kullanılacak.'),
   send: node('send', 'Send request', 'POST /refunds', 5, 1, 'PSP Adapter → PSP',
     'Sağlayıcıya refund isteği gönderilir. Timeout, kesin başarısızlık olarak değerlendirilmez.',
@@ -47,30 +49,32 @@ export const NODES = Object.freeze({
     { merchantRefundId: 'ref_501', operation: 'GET_STATUS' }, 'Provider kayıtları kontrol ediliyor.'),
   release: node('release', 'Release', 'reservation', 8, 2, 'Refund Orchestrator → Payment DB',
     'Kesin ret sonrasında rezervasyon kaldırılır ve refund FAILED olur.',
-    { refundId: 'ref_501', status: 'FAILED', releasedMinor: 40000 }, 'Başarı ledger kaydı yazılmaz.'),
+    { refundId: 'ref_501', status: 'FAILED', releasedMinor: amounts.refundMinor }, 'Başarı ledger kaydı yazılmaz.'),
   retry: node('retry', 'Retry same key', 'attempt 2', 9, 1, 'Reconciliation Job → PSP Adapter',
     'Provider güvenli idempotent retry garantisi veriyorsa, aynı refund ID ve aynı tutarla ikinci deneme yapılır.',
-    { merchantRefundId: 'ref_501', idempotencyKey: 'ref_501', amountMinor: 40000, attempt: 2 }, 'Yeni refund kaydı oluşturulmaz.'),
+    { merchantRefundId: 'ref_501', idempotencyKey: 'ref_501', amountMinor: amounts.refundMinor, attempt: 2 }, 'Yeni refund kaydı oluşturulmaz.'),
   manual: node('manual', 'Keep UNKNOWN', 'Manual review', 9, 2, 'Reconciliation Job → Operations',
     'Kesin sonuç alınamadığı ve güvenli retry mümkün olmadığı için manuel inceleme açılır.',
     { refundId: 'ref_501', status: 'UNKNOWN', action: 'MANUAL_REVIEW' }, 'Rezervasyon korunur.'),
   verify: node('verify', 'Verify final', 'result', 10, 0, 'Webhook / Reconciliation → Refund Finalizer',
     'Refund ID, provider referansı, tutar, para birimi ve olay bütünlüğü doğrulanır.',
-    { refundId: 'ref_501', providerRefundId: 'psp_ref_77', amountMinor: 40000, status: 'SUCCEEDED' }, 'Kesinleşmeye hazır doğrulanmış sonuç.'),
+    { refundId: 'ref_501', providerRefundId: 'psp_ref_77', amountMinor: amounts.refundMinor, status: 'SUCCEEDED' }, 'Kesinleşmeye hazır doğrulanmış sonuç.'),
   retryResult: node('retryResult', 'Retry response', 'SUCCEEDED', 10, 1, 'PSP → Reconciliation Job',
     'İkinci çağrı aynı mantıksal refund için kesin başarı döndürür.',
     { providerRefundId: 'psp_ref_77', status: 'SUCCEEDED' }, 'Tek refund garantisi korunur.'),
   finalize: node('finalize', 'Finalize refund', 'Ledger + outbox', 11, 0, 'Refund Finalizer → Payment DB / Ledger',
     'Tek transaction içinde rezervasyon kapatılır, iade kesinleşir, benzersiz ledger ve sonuç outbox kaydı yazılır.',
-    { refundId: 'ref_501', status: 'SUCCEEDED', refundedMinor: 40000, ledgerRef: 'ledger_ref_501', outbox: 'RefundSucceeded' },
-    'Payment PARTIALLY_REFUNDED; kalan 600 TL.'),
+    { refundId: 'ref_501', status: 'SUCCEEDED', refundedMinor: amounts.refundMinor, ledgerRef: 'ledger_ref_501', outbox: 'RefundSucceeded' },
+    `Payment ${refundedPaymentState(amounts)}; kalan ${formatTl(amounts.remaining)}.`),
   failedEvent: node('failedEvent', 'RefundFailed', 'event', 11, 2, 'Outbox Worker → Order Service',
     'Kesin başarısızlık downstream servislere idempotent event olarak yayınlanır.',
     { event: 'RefundFailed', refundId: 'ref_501' }, 'Ledger değişmedi.'),
   successEvent: node('successEvent', 'RefundSucceeded', 'event', 12, 0, 'Outbox Worker → Order Service',
     'Başarı olayı sipariş ve bildirim servisleri tarafından idempotent tüketilir.',
-    { event: 'RefundSucceeded', refundId: 'ref_501', amountMinor: 40000 }, 'Bankadaki hesaba geçiş süresi PSP’ye bağlıdır.')
+    { event: 'RefundSucceeded', refundId: 'ref_501', amountMinor: amounts.refundMinor }, 'Bankadaki hesaba geçiş süresi PSP’ye bağlıdır.')
 });
+
+export const NODES = createNodes(AMOUNTS);
 
 const BASE = ['start', 'validate', 'claim', 'adapter', 'build', 'send', 'classify'];
 

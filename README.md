@@ -22,6 +22,6 @@ npm run check
 - `src/application`: Görsel katmandan bağımsız deterministik simülasyon motoru.
 - `src/presentation`: SVG graph renderer ve DOM adaptörü.
 - `src/styles`: Responsive ve light/dark temalı görünüm.
-- `tests`: Domain state transition testleri.
+- `tests`: Domain state transition, diyagram ve sayfa testleri.
 
 Uygulama haricî frontend paketine ihtiyaç duymaz. Diyagram SVG olarak üretildiği için node ve edge durumları simülasyon snapshot'ından deterministik biçimde hesaplanır.

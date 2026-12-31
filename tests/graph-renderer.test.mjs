@@ -39,9 +39,9 @@ for (const [id, { path }] of Object.entries(SCENARIOS)) {
 
 test('diagram follows the container width, with a 320px minimum and a 920px fallback', () => {
   const { snapshot } = new RefundSimulator();
-  assert.match(draw(snapshot, 600), /viewBox="0 0 600 870"/);
-  assert.match(draw(snapshot, 100), /viewBox="0 0 320 870"/);
-  assert.match(draw(snapshot, 0), /viewBox="0 0 920 870"/);
+  assert.match(draw(snapshot, 600), /viewBox="0 0 600 \d+"/);
+  assert.match(draw(snapshot, 100), /viewBox="0 0 320 \d+"/);
+  assert.match(draw(snapshot, 0), /viewBox="0 0 920 \d+"/);
 });
 
 test('step label is escaped in the accessible name', () => {

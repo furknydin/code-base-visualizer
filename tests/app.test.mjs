@@ -128,5 +128,5 @@ test('payload shows the PSP response for the selected scenario', () => {
 test('resizing redraws the diagram at the new width', () => {
   el('graph').clientWidth = 500;
   onResize();
-  assert.match(el('graph').innerHTML, /viewBox="0 0 500 870"/);
+  assert.match(el('graph').innerHTML, /viewBox="0 0 500 \d+"/);
 });

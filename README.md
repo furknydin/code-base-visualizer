@@ -1,4 +1,4 @@
-# Refund Flow Visualizer
+# Code Base Simulator
 
 Payment domain'de `executeRefund()` operasyonunu adım adım gösteren, bağımlılıksız ve interaktif bir frontend uygulamasıdır.
 

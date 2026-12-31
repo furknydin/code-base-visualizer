@@ -56,6 +56,12 @@ export class RefundSimulator {
   previous() { if (this.snapshot.canGoBack) this.#index -= 1; this.#notify(); }
   reset() { this.#index = 0; this.#notify(); }
 
+  goTo(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.snapshot.total) throw new RangeError(`Unknown step: ${index}`);
+    this.#index = index;
+    this.#notify();
+  }
+
   selectScenario(scenarioId) {
     this.#assertScenario(scenarioId);
     this.#scenarioId = scenarioId;

@@ -2,6 +2,8 @@
 
 Payment domain'de `executeRefund()` operasyonunu adım adım gösteren, bağımlılıksız ve interaktif bir frontend uygulamasıdır.
 
+Diyagram ve aktif adımın detayı yan yana durur. `Sonraki` / `Önceki` düğmeleriyle veya ← → tuşlarıyla ilerlenir; diyagramda seçili senaryonun bir kutusuna tıklamak doğrudan o adıma götürür.
+
 ## Çalıştırma
 
 ```bash

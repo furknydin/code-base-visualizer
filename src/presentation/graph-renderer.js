@@ -7,8 +7,9 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
 const marker = status => `url(#arrow-${status})`;
 
 // Shrinks any text wider than its data-max-width; text that already fits is left alone.
+// Containers without a DOM (server-side or stubbed) have no layout to measure, so this is a no-op there.
 const fitText = container => {
-  container.querySelectorAll('text[data-max-width]').forEach(text => {
+  container.querySelectorAll?.('text[data-max-width]').forEach(text => {
     const available = Number(text.dataset.maxWidth);
     const length = text.getComputedTextLength();
     if (length <= available) return;

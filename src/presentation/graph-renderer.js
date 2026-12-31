@@ -1,5 +1,13 @@
 import { EDGES, NODES } from '../domain/refund-model.js';
 
+// Steps on the selected scenario's path can be jumped to; the rest are only context.
+const wrapStep = ({ id, label }, box, snapshot) => {
+  const step = snapshot.path.indexOf(id);
+  if (step < 0) return `<g class="graph-step other">${box}</g>`;
+  const current = snapshot.currentId === id ? ' aria-current="step"' : '';
+  return `<g class="graph-step" role="button" tabindex="0" data-step="${step}" aria-label="Adım ${step + 1}: ${escapeHtml(label)}"${current}>${box}</g>`;
+};
+
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[character]);
@@ -75,10 +83,10 @@ export function renderGraph(container, snapshot) {
         <text class="node-title" x="${x}" y="${y - 3}" text-anchor="middle">${escapeHtml(node.label)}</text>
         <text class="node-subtitle" x="${x}" y="${y + 14}" text-anchor="middle">${escapeHtml(node.subtitle)}</text>
       </g>`;
-  }).join('');
+  }).map((box, index) => wrapStep(Object.values(NODES)[index], box, snapshot)).join('');
 
   container.innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Execute Refund akışı. Aktif adım: ${escapeHtml(snapshot.currentNode.label)}">
+    <svg viewBox="0 0 ${width} ${height}" role="group" aria-label="Execute Refund akışı. Aktif adım: ${escapeHtml(snapshot.currentNode.label)}">
       <title>Execute Refund expanded flow</title>
       <defs>${markerDefinitions}</defs>
       <line class="section-line" x1="8" y1="142" x2="${width - 8}" y2="142" />

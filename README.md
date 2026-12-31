@@ -10,6 +10,8 @@ npm run dev
 
 Ardından `http://localhost:4173` adresini açın.
 
+Sunucu varsayılan olarak yalnızca bu bilgisayardan erişilebilir (`127.0.0.1`) ve sadece `index.html` ile `src/` altındaki dosyaları sunar. Port `PORT`, dinlenen adres `HOST` ortam değişkeniyle değiştirilebilir; örneğin yerel ağa açmak için `HOST=0.0.0.0 npm run dev`.
+
 ## Doğrulama
 
 ```bash

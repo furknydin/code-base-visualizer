@@ -16,6 +16,10 @@ Ardından `http://localhost:4173` adresini açın.
 npm run check
 ```
 
+## Tutarlar
+
+Ödeme ve iade tutarları yalnızca `src/domain/amounts.js` içindeki `AMOUNTS` tanımından gelir. Payload'lar, state'ler ve ekrandaki metinler bu tanımdan türetilir.
+
 ## Mimari
 
 - `src/domain`: Refund node'ları, senaryolar ve edge tanımları.

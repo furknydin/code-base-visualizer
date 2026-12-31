@@ -1,13 +1,18 @@
-import { NODES, SCENARIOS } from '../domain/refund-model.js';
+import { AMOUNTS, refundedPaymentState } from '../domain/amounts.js';
+import { SCENARIOS, createNodes } from '../domain/refund-model.js';
 
 export class RefundSimulator {
   #scenarioId;
+  #amounts;
+  #nodes;
   #index = 0;
   #listeners = new Set();
 
-  constructor(scenarioId = 'success') {
+  constructor(scenarioId = 'success', amounts = AMOUNTS) {
     this.#assertScenario(scenarioId);
     this.#scenarioId = scenarioId;
+    this.#amounts = amounts;
+    this.#nodes = createNodes(amounts);
   }
 
   get snapshot() {
@@ -22,16 +27,16 @@ export class RefundSimulator {
     let refundedAmount = 0;
     let attempt = 0;
 
-    if (has('validate')) { refundState = 'PENDING'; reservedAmount = 400; }
+    if (has('validate')) { refundState = 'PENDING'; reservedAmount = this.#amounts.refund; }
     if (has('send')) { refundState = 'PROCESSING'; attempt = 1; }
     if (has('unknown')) refundState = 'UNKNOWN';
     if (has('retry')) attempt = 2;
     if (has('release')) { refundState = 'FAILED'; reservedAmount = 0; }
     if (has('finalize')) {
       refundState = 'SUCCEEDED';
-      paymentState = 'PARTIALLY_REFUNDED';
+      paymentState = refundedPaymentState(this.#amounts);
       reservedAmount = 0;
-      refundedAmount = 400;
+      refundedAmount = this.#amounts.refund;
     }
 
     return Object.freeze({
@@ -41,9 +46,10 @@ export class RefundSimulator {
       index: this.#index,
       total: path.length,
       currentId,
-      currentNode: NODES[currentId],
+      currentNode: this.#nodes[currentId],
       refundState,
       paymentState,
+      capturedAmount: this.#amounts.payment,
       reservedAmount,
       refundedAmount,
       attempt,

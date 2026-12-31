@@ -84,5 +84,5 @@ const server = createServer((request, response) => {
 
 server.listen(port, host, () => {
   const shownHost = host === '127.0.0.1' ? 'localhost' : host;
-  console.log(`Refund Flow Visualizer: http://${shownHost}:${server.address().port}`);
+  console.log(`Code Base Simulator: http://${shownHost}:${server.address().port}`);
 });
